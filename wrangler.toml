@@ -1,0 +1,8 @@
+# Repo-root config for Cloudflare Workers Builds (root directory "/").
+# Deploy: npx wrangler deploy   — do NOT pass "frontend" as a CLI argument.
+name = "ct-destination-app"
+compatibility_date = "2024-09-23"
+
+[assets]
+directory = "frontend/dist"
+not_found_handling = "single-page-application"
