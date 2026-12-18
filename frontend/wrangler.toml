@@ -1,6 +1,6 @@
 # Static site on Cloudflare Workers (assets-only). See:
 # https://developers.cloudflare.com/workers/static-assets/
-name = "destination-app-ui"
+name = "ct-destination-app"
 compatibility_date = "2024-09-23"
 
 [assets]

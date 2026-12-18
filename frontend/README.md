@@ -29,7 +29,7 @@ The Vite dev server proxies `/api` requests to `http://localhost:3001`.
 
 Cloudflare now treats static sites as **Workers with static assets** (`wrangler.toml`). You may only see **Workers** in the dashboard — that is normal; there is no separate Pages build UI on many accounts.
 
-Live URL after deploy: **`https://destination-app-ui.<your-subdomain>.workers.dev`** (Workers → your worker → Triggers), or a custom domain you attach there.
+Live URL after deploy: **`https://ct-destination-app.<your-subdomain>.workers.dev`** (Workers → your worker → Triggers), or a custom domain you attach there.
 
 ### Option A — GitHub Actions (recommended)
 
