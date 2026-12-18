@@ -43,9 +43,9 @@ Disable or ignore broken Cloudflare Git builds if you use Actions only.
 
 | Setting | Set to | Your broken build had |
 |---------|--------|------------------------|
-| **Root directory** | `frontend` or `/` (repo has root `wrangler.toml` for `/`) | `/` with no root config before |
-| **Build command** | `npm ci && npm run build` (if root is `frontend`), or **None** if root is `/` (then `wrangler deploy` runs `[build]` in root `wrangler.toml`) | **None** |
-| **Deploy command** | `npx wrangler deploy` | **`npx wrangler preview`** ← wrong |
+| **Root directory** | `/` |
+| **Build command** | `cd frontend && npm ci && npm run build` |
+| **Deploy command** | `cd frontend && npx wrangler deploy` | **`npx wrangler preview`** or root `wrangler deploy` uploading `frontend/` |
 | **Preview command** | `npx wrangler deploy` (or disable preview builds) | defaults to `preview` |
 
 The `name` in `wrangler.toml` must **exactly match** the Worker name in the dashboard (rename one if needed).
