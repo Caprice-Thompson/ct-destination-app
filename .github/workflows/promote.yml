@@ -1,56 +1,84 @@
-name: Promote Deployment Pipeline
+name: CI
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "country/**"
-      - "earthquakes/**"
-      - "tourism/**"
-      - "weather/**"
-      - "infra/**"
-      - ".github/workflows/promote.yml"
   push:
     branches: [main]
-    paths:
-      - "country/**"
-      - "earthquakes/**"
-      - "tourism/**"
-      - "weather/**"
-      - "infra/**"
-      - ".github/workflows/promote.yml"
+  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web
+          path: frontend/dist
+          retention-days: 1
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: true
+    environment:
+      name: production
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web
+          path: dist
+      - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=destination-app-ui --branch=main --commit-hash=${{ github.sha }}
+
   test-country:
     name: Test Country Service
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
         with:
           node-version: "20.x"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: country/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./country
-        run: npm ci --legacy-peer-deps
-
-      - name: Run linter
-        working-directory: ./country
-        run: npm run lint
-
-      - name: Run tests
-        working-directory: ./country
-        run: npm test -- --coverage --ci
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - run: npm ci --legacy-peer-deps
+        working-directory: country
+      - run: npm run lint
+        working-directory: country
+      - run: npm test -- --coverage --ci
+        working-directory: country
+      - uses: codecov/codecov-action@v4
         with:
           files: ./country/coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -60,32 +88,22 @@ jobs:
   test-earthquakes:
     name: Test Earthquakes Service
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
         with:
           node-version: "20.x"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: earthquakes/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./earthquakes
-        run: npm ci --legacy-peer-deps
-
-      - name: Run linter
-        working-directory: ./earthquakes
-        run: npm run lint
-
-      - name: Run tests
-        working-directory: ./earthquakes
-        run: npm test -- --coverage --ci
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - run: npm ci --legacy-peer-deps
+        working-directory: earthquakes
+      - run: npm run lint
+        working-directory: earthquakes
+      - run: npm test -- --coverage --ci
+        working-directory: earthquakes
+      - uses: codecov/codecov-action@v4
         with:
           files: ./earthquakes/coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -95,32 +113,22 @@ jobs:
   test-tourism:
     name: Test Tourism Service
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
         with:
           node-version: "20.x"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: tourism/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./tourism
-        run: npm ci --legacy-peer-deps
-
-      - name: Run linter
-        working-directory: ./tourism
-        run: npm run lint
-
-      - name: Run tests
-        working-directory: ./tourism
-        run: npm test -- --coverage --ci
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - run: npm ci --legacy-peer-deps
+        working-directory: tourism
+      - run: npm run lint
+        working-directory: tourism
+      - run: npm test -- --coverage --ci
+        working-directory: tourism
+      - uses: codecov/codecov-action@v4
         with:
           files: ./tourism/coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -130,32 +138,22 @@ jobs:
   test-weather:
     name: Test Weather Service
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
         with:
           node-version: "20.x"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: weather/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./weather
-        run: npm ci --legacy-peer-deps
-
-      - name: Run linter
-        working-directory: ./weather
-        run: npm run lint
-
-      - name: Run tests
-        working-directory: ./weather
-        run: npm test -- --coverage --ci
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - run: npm ci --legacy-peer-deps
+        working-directory: weather
+      - run: npm run lint
+        working-directory: weather
+      - run: npm test -- --coverage --ci
+        working-directory: weather
+      - uses: codecov/codecov-action@v4
         with:
           files: ./weather/coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -165,32 +163,22 @@ jobs:
   test-notifications:
     name: Test Notifications Service
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f43791eb9d # v4.4.0
         with:
           node-version: "20.x"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: notifications/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./notifications
-        run: npm ci --legacy-peer-deps
-
-      - name: Run linter
-        working-directory: ./notifications
-        run: npm run lint
-
-      - name: Run tests
-        working-directory: ./notifications
-        run: npm test -- --coverage --ci
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
+      - run: npm ci --legacy-peer-deps
+        working-directory: notifications
+      - run: npm run lint
+        working-directory: notifications
+      - run: npm test -- --coverage --ci
+        working-directory: notifications
+      - uses: codecov/codecov-action@v4
         with:
           files: ./notifications/coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
